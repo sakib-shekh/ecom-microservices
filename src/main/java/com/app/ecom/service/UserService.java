@@ -18,11 +18,13 @@ import java.util.stream.Collectors;
 public class UserService
 {
     private final UserRepository userRepository;
-    public void addUser(UserRequest userRequest)
+    public Optional<UserResponse> addUser(UserRequest userRequest)
     {
         User user=new User();
         updateUserFromRequest(user,userRequest);
-        userRepository.save(user);
+        User saveUser=userRepository.save(user);
+        return Optional.ofNullable(saveUser).map(this::mapToResponse);
+
     }
     public List<UserResponse> fetchAllUsers()
     {
