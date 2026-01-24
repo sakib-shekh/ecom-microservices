@@ -21,28 +21,31 @@ public class CartService {
     private final ProductRepository productRepository;
     private final CartItemRepository cartItemRepository;
     private final UserRepository userRepository;
-    public boolean addToCart(String userId, CartItemRequest request) {
+    public CartItemRequest addToCart(String userId, CartItemRequest request) {
         Optional<Product> productOpt= productRepository.findById(request.getProductId());
         if(productOpt.isEmpty())
-        {return false;}
+        {return new CartItemRequest();}
 
         Product product= productOpt.get();
 
         if(product.getStockQuantity()< request.getQuantity())
-            return false;
+            return new CartItemRequest();;
 
         Optional<User> userOpt = userRepository.findById(Long.valueOf(userId));
         if (userOpt.isEmpty())
-            return false;
+            return new CartItemRequest();;
 
         User user = userOpt.get();
 
         CartItem existingCartItem = cartItemRepository.findByUserAndProduct(user, product);
+        CartItemRequest CartResp=new CartItemRequest();
         if (existingCartItem != null) {
             // Update the quantity
             existingCartItem.setQuantity(existingCartItem.getQuantity() + request.getQuantity());
             existingCartItem.setPrice(product.getPrice().multiply(BigDecimal.valueOf(existingCartItem.getQuantity())));
             cartItemRepository.save(existingCartItem);
+            CartResp.setProductId(existingCartItem.getId());
+            CartResp.setQuantity(existingCartItem.getQuantity());
         } else {
             // Create new cart item
             CartItem cartItem = new CartItem();
@@ -51,8 +54,10 @@ public class CartService {
             cartItem.setQuantity(request.getQuantity());
             cartItem.setPrice(product.getPrice().multiply(BigDecimal.valueOf(request.getQuantity())));
             cartItemRepository.save(cartItem);
+            CartResp.setProductId(cartItem.getId());
+            CartResp.setQuantity(cartItem.getQuantity());
         }
-        return true;
+        return CartResp;
 
     }
     public boolean deleteItemFromCart(String userId, Long productId) {
